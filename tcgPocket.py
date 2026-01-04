@@ -3,6 +3,8 @@ from bs4 import BeautifulSoup
 import requests
 import set
 
+limitedSets = ["/cards/P-B"]
+
 
 class TGCPocket:
 
@@ -48,8 +50,12 @@ class TGCPocket:
         for row in setsElement.find_all("tr"):
             link = row.find("a", href=True)
 
-            if link:
+            if link and (not limitedSets or limitedSets.__contains__(link["href"])):
                 self.sets.append(set.Set(f"{origin}{link['href']}"))
+            elif link:
+                print(
+                    f"Skipping set with link: {link['href']} limitedSets: {limitedSets}"
+                )
 
     def setShiny(self) -> None:
         """

@@ -11,7 +11,7 @@ class Card:
     Class representing a Card object.
     """
 
-    def __init__(self, url: str) -> None:
+    def __init__(self, url: str, unique_key: str) -> None:
         """
         Initialize Card object.
 
@@ -22,6 +22,7 @@ class Card:
             - None
         """
         self.url = url
+        self.unique_key = unique_key
 
         response = requests.get(url)
         response.raise_for_status()
@@ -421,7 +422,7 @@ class Card:
                 packInfo = packTemp.split("·")[2].strip()
                 pack = " ".join(packInfo.split())
             else:
-                pack = "Every pack"
+                pack = "All"
 
         else:
             pack = "Unknown"
@@ -440,35 +441,53 @@ class Card:
         """
         # Will be empty if no alternate versions are found
         self.alternateVersions = []
-        versions = self.soup.find_all("tr")
+        versionsTable = self.soup.find("table", class_="card-prints-versions")
+        if not versionsTable:
+            return
+
+        versions = versionsTable.find_all("tr")
 
         for version in versions:
             versionName = version.find("a")
+            if not versionName:
+                continue
+
+            uniqueKey = versionName.get("href")
+            if not uniqueKey:
+                # The current version row has an <a> tag without an href.
+                uniqueKey = self.unique_key
+
             rarityCells = version.find_all("td")
             rarityCell = rarityCells[-1] if rarityCells else None
-
-            versionText = (
-                versionName.text.replace("\n", "").strip() if versionName else None
-            )
 
             # Some cards (Promo-A) may not have rarity info
             rarityText = rarityCell.text.strip() if rarityCell else ""
 
-            if versionText:
-                versionText = " ".join(versionText.split())
+            numberSpan = versionName.find("span", class_="prints-table-card-number")
+            numberText = numberSpan.get_text(strip=True) if numberSpan else ""
 
-                setName, id = versionText.split("#")
+            versionText = versionName.get_text(" ", strip=True)
+            if numberText:
+                versionText = versionText.replace(numberText, "").strip()
+            versionText = " ".join(versionText.split())
 
-                # Do not add the card as an alternate version of itself
-                if setName.strip() not in self.setDetails or int(id.strip()) != self.id:
+            # Prefer the id from the URL (e.g. /cards/A3a/76 -> 76)
+            try:
+                versionId = int(uniqueKey.rstrip("/").split("/")[-1])
+            except (TypeError, ValueError):
+                continue
 
-                    self.alternateVersions.append(
-                        {
-                            "set": setName.strip(),
-                            "id": int(id.strip()),
-                            "rarity": rarityText if rarityText != "Crown Rare" else "♛",
-                        }
-                    )
+            setName = versionText
+
+            # Do not add the card as an alternate version of itself
+            self.alternateVersions.append(
+                {
+                    "set": setName.strip(),
+                    "id": versionId,
+                    "rarity": rarityText if rarityText != "Crown Rare" else "♛",
+                    "unique_key": uniqueKey,
+                }
+            )
 
     def setArtist(self) -> None:
         """
@@ -553,6 +572,7 @@ class Card:
         """
         return {
             "id": self.id,
+            "unique_key": self.unique_key,
             "name": self.name,
             "hp": self.hp,
             "type": self.type,

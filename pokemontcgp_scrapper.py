@@ -32,8 +32,7 @@ pocket = TGCPocket()
 
 end_time = time.perf_counter()
 print(
-    f"Finished downloading cards to {filename}, total time: {
-        formatDuration(end_time - init_time)}"
+    f"Finished downloading cards to {filename}, total time: {formatDuration(end_time - init_time)}"
 )
 
 with open(filename, "w", encoding="utf-8") as file:

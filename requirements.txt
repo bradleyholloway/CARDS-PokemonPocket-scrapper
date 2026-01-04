@@ -3,3 +3,6 @@ bs4
 python-dateutil
 requests
 tqdm
+playwright
+gspread
+google-auth

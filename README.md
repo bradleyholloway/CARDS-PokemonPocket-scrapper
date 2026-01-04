@@ -27,6 +27,46 @@ This project requires Python 3.x. To run the script, you need to install the req
    cd pokemon-tcg-scraper
    ```
 
+## Usage
+
+### Open a browser to a URL and copy out the page HTML
+
+This uses Playwright to open a real browser, navigate to the URL, and save the page's visible text.
+
+1. Install Python deps:
+
+   ```powershell
+   .\\.venv\\Scripts\\python.exe -m pip install -r requirements.txt
+   ```
+
+2. Install the Playwright browser binaries (one-time per machine / environment):
+
+   ```powershell
+   .\\.venv\\Scripts\\python.exe -m playwright install
+   ```
+
+3. Run the script:
+
+   ```powershell
+   .\\.venv\\Scripts\\python.exe .\\browser_copy.py --url "https://example.com" --out .\\page.txt
+   ```
+
+### Export Pokemon-Zone player API via browser (HAR)
+
+Some Pokemon-Zone endpoints may return a Cloudflare "challenge" when called directly from scripts (HTTP 403), even though they work in a real browser. If you have legitimate access to the data in-browser, you can export the network response and extract it locally.
+
+1. Open Edge/Chrome and visit:
+    - https://www.pokemon-zone.com/api/players/<PLAYER_ID>/
+2. Open DevTools → **Network**.
+3. Reload the page.
+4. Find the request to `/api/players/<PLAYER_ID>/`.
+5. Right-click the request → **Save all as HAR with content** (or export HAR from the Network panel).
+
+Then extract the JSON body from the HAR:
+
+```powershell
+.\\.venv\\Scripts\\python.exe .\\har_extract.py .\\your_export.har --match-url "/api/players/<PLAYER_ID>/" --as-json --out pokemon_zone_player.json
+```
 ## Data Source
 
 The data for Pokémon cards was obtained from the [Pocket Limitless TCG](https://pocket.limitlesstcg.com/cards) website.

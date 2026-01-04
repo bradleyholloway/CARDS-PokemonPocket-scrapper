@@ -170,7 +170,9 @@ class Set:
         for a in tqdm.tqdm(
             cardsElement.find_all("a", href=True), desc=f"{self.name} cards"
         ):
-            self.cards.append(card.Card(url=f"{origin}{a['href']}"))
+            self.cards.append(
+                card.Card(url=f"{origin}{a['href']}", unique_key=f"{a['href']}")
+            )
 
     def setPacks(self) -> None:
         """
